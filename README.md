@@ -10,7 +10,7 @@
 
 <p align="center"><a href="https://github.com/fabwaseem/lavalight/actions/workflows/ci.yml"><img src="https://github.com/fabwaseem/lavalight/actions/workflows/ci.yml/badge.svg" alt="CI"></a></p>
 
-![Lavalight Home screen while the model generates at 267 tokens per second](assets/screenshots/home.jpg)
+![Lavalight Home screen while the model generates at 243 tokens per second](assets/screenshots/home.jpg)
 
 ## Install
 
@@ -40,7 +40,7 @@ Lavalight keeps itself up to date. It checks GitHub Releases a little after laun
 - **Connect apps.** One-click setup for OpenCode (your config is backed up first), plus ready-to-copy snippets for Claude Code, OpenHands, Continue, Aider, Open WebUI and Python.
 - **System and updates.** Updates install beside the current version and switch over only after Basalt's own checks pass, with one-click rollback.
 
-![Playground with a reply at 286 tokens per second, first token in 124 ms](assets/screenshots/playground.jpg)
+![Playground with a reply at 189 tokens per second, first token in 200 ms](assets/screenshots/playground.jpg)
 
 Everything the app does is also in the `lavalight` CLI:
 
