@@ -1,43 +1,83 @@
 name: Release
 
-# Push a tag like v0.1.0 to build the app and CLI for Windows and Linux.
-# The release is created as a draft: check the files, then publish it on GitHub.
+# Releases itself. Push to main with a new version number (the same version in Cargo.toml,
+# app/package.json and app/src-tauri/tauri.conf.json) and this builds the app and CLI for Windows and
+# Linux, signs them, and publishes the release as v<version>. A push whose version is already released
+# does nothing. If a run fails part-way, fix it and re-run: unfinished releases stay hidden as drafts.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Existing tag to build (for example v0.1.0)
-        required: true
 
 permissions:
   contents: write
 
+# One release at a time.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 env:
-  TAG: ${{ inputs.tag || github.ref_name }}
+  GH_REPO: ${{ github.repository }}
 
 jobs:
-  draft:
-    name: Create draft release
+  plan:
+    name: Is there a new version?
     runs-on: ubuntu-latest
+    outputs:
+      release: ${{ steps.check.outputs.release }}
+      tag: ${{ steps.check.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
-      - name: Create the draft unless it exists
+      - name: Read the version and look for its release
+        id: check
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --verify-tag \
+          cargo_v=$(grep -m1 '^version' Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+          tauri_v=$(jq -r .version app/src-tauri/tauri.conf.json)
+          npm_v=$(jq -r .version app/package.json)
+          echo "Cargo.toml $cargo_v, tauri.conf.json $tauri_v, package.json $npm_v"
+          if [ "$cargo_v" != "$tauri_v" ] || [ "$cargo_v" != "$npm_v" ]; then
+            echo "::error::The version differs between Cargo.toml, tauri.conf.json and package.json. Make them match."
+            exit 1
+          fi
+          tag="v$cargo_v"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          state=$(gh release view "$tag" --json isDraft --jq '.isDraft' 2>/dev/null || echo none)
+          if [ "$state" = "false" ]; then
+            echo "$tag is already released."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "$tag needs a release (state: $state)."
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  draft:
+    name: Create the release (hidden until it's done)
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create the draft unless it exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --target "$GITHUB_SHA" \
             --title "Lavalight $TAG" \
             --notes "Unofficial desktop app and CLI for the Basalt inference engine. Not affiliated with the Basalt authors.
 
           **Windows:** run the \`-setup.exe\` installer (installs for your user, no admin needed).
           **Linux:** use the \`.AppImage\` or the \`.deb\`.
-          **CLI only:** the \`lavalight-cli-*\` archive for your platform."
+          **CLI only:** the \`lavalight-cli-*\` archive for your platform.
+
+          Installed copies of Lavalight update themselves to this version."
 
   app:
     name: App (${{ matrix.os }})
-    needs: draft
+    needs: [plan, draft]
+    if: needs.plan.outputs.release == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -49,8 +89,6 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.TAG }}
 
       - name: Linux packages for Tauri
         if: runner.os == 'Linux'
@@ -83,13 +121,17 @@ jobs:
           # latest.json: the version and each platform's signed installer. Installed apps read it from
           # the latest published release.
           includeUpdaterJson: true
-          tagName: ${{ env.TAG }}
+          tagName: ${{ needs.plan.outputs.tag }}
+          releaseCommitish: ${{ github.sha }}
           releaseDraft: true
           args: --bundles ${{ matrix.bundles }}
 
   cli:
     name: CLI (${{ matrix.os }})
-    needs: draft
+    needs: [plan, draft]
+    if: needs.plan.outputs.release == 'true'
+    env:
+      TAG: ${{ needs.plan.outputs.tag }}
     strategy:
       fail-fast: false
       matrix:
@@ -101,8 +143,6 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.TAG }}
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
 
@@ -125,3 +165,22 @@ jobs:
         run: |
           tar -czf "${{ matrix.name }}.tar.gz" -C target/release lavalight -C "$GITHUB_WORKSPACE" README.md LICENSE
           gh release upload "$TAG" "${{ matrix.name }}.tar.gz" --clobber
+
+  publish:
+    name: Publish the release
+    needs: [plan, app, cli]
+    if: needs.plan.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Make it public and the latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+        run: |
+          # Every file should be there before anyone sees the release.
+          assets=$(gh release view "$TAG" --json assets --jq '[.assets[].name]|join(" ")')
+          echo "$assets"
+          for need in latest.json .AppImage .deb -setup.exe lavalight-cli-linux-x64.tar.gz lavalight-cli-windows-x64.zip; do
+            case "$assets" in *"$need"*) ;; *) echo "::error::Missing $need"; exit 1 ;; esac
+          done
+          gh release edit "$TAG" --draft=false --latest

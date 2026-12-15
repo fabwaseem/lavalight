@@ -74,10 +74,12 @@ By default it lives in `%LOCALAPPDATA%\lavalight` on Windows and `~/.local/share
 
 ## Releasing
 
-1. Bump `version` in `Cargo.toml` and `app/src-tauri/tauri.conf.json` and `app/package.json`, then commit.
-2. Tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
-3. The Release workflow builds the Windows installer, the Linux AppImage and `.deb`, the CLI archives and `latest.json`, all signed, into a draft release.
-4. Edit the notes and publish the draft. Installed apps pick the update up from the latest published release.
+Releases are automatic. To ship a new version:
+
+1. Set the new `version` in `Cargo.toml`, `app/package.json` and `app/src-tauri/tauri.conf.json` (they must match).
+2. Push to `main`.
+
+The Release workflow sees a version with no release, builds the Windows installer, the Linux AppImage and `.deb`, the CLI archives and `latest.json`, signs them, and publishes `v<version>` once everything has built. Installed apps pick it up from the latest release. A push with an unchanged version does nothing. If a run fails part-way, nothing is shown publicly: fix it and re-run the workflow.
 
 Signing needs the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. The matching public key is in `tauri.conf.json`. Keep a backup of the private key: without it you can't ship updates that existing installs accept.
 
