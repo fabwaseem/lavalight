@@ -1,7 +1,8 @@
 // First run: check the machine, pick a model, install everything, start.
 import { useEffect, useMemo, useState } from "react";
 import { api, errText, fmtBytes, fmtCtx, type Model, type Overview, type PackInfo, type Report } from "../api";
-import { ArrowRight, CheckCircle, FilmStrip, HardDrives, Star } from "@phosphor-icons/react";
+import { ArrowRight, CheckCircle, FilmStrip, FolderOpen, HardDrives, Star } from "@phosphor-icons/react";
+import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { Mark } from "../icons";
 import { LavaField } from "../lava";
 import { Switch } from "../ui";
@@ -32,6 +33,9 @@ export default function Setup({ ov, onDone }: { ov: Overview; onDone: () => Prom
   const [video, setVideo] = useState(true);
   const [phase, setPhase] = useState<"idle" | "install" | "use" | "start" | "done">("idle");
   const [err, setErr] = useState<string | null>(null);
+  // Steps finished by the earlier jobs of the chain, so the list keeps its history.
+  const [past, setPast] = useState<string[]>([]);
+  const [opening, setOpening] = useState(false);
 
   useEffect(() => { api.doctor().then(setReport).catch((e) => setErr(errText(e))); }, []);
   useEffect(() => {
@@ -48,24 +52,35 @@ export default function Setup({ ov, onDone }: { ov: Overview; onDone: () => Prom
   // Chain the jobs: install → (use own file) → start.
   useEffect(() => {
     if (job.running || job.error) return;
+    const finished = () => setPast((p) => [...p, ...job.steps.filter((x) => x !== "Done" && !p.includes(x))]);
     if (phase === "install" && job.name === "install") {
+      finished();
       if (useOwn) { setPhase("use"); start("use-model", () => api.useModel(own.trim())); }
       else { setPhase("start"); start("start", api.startServer); }
     } else if (phase === "use" && job.name === "use-model") {
+      finished();
+      // That job picked and checked the settings for the file; it reports no step of its own for it.
+      setPast((p) => (p.includes("Choosing settings") ? p : [...p, "Choosing settings"]));
       setPhase("start"); start("start", api.startServer);
     } else if (phase === "start" && job.name === "start") {
       setPhase("done");
     }
-  }, [job.running, job.error, job.name, phase, useOwn, own, start]);
+  }, [job.running, job.error, job.name, job.steps, phase, useOwn, own, start]);
 
   const blockers = report?.checks.filter((c) => c.status === "fail" && ["gpu", "driver"].includes(c.id)) ?? [];
   const pi = pick ? info[pick] : undefined;
 
   const begin = () => {
     setErr(null);
+    setPast([]);
     setStage("install");
     setPhase("install");
     start("install", () => api.install({ model: useOwn ? null : pick, video }));
+  };
+
+  const browse = async () => {
+    const f = await openDialog({ title: "Choose a model file", multiple: false, directory: false, filters: [{ name: "Basalt model", extensions: ["basalt"] }] });
+    if (typeof f === "string") setOwn(f);
   };
 
   const expected = ["Checking this computer", "Downloading Basalt", "Installing cuBLAS", "Setting up the Python server",
@@ -73,8 +88,8 @@ export default function Setup({ ov, onDone }: { ov: Overview; onDone: () => Prom
 
   return (
     <div className="setup">
-      <div className="setup-bg"><LavaField mode={phase === "done" ? "busy" : stage === "install" ? "loading" : "idle"} heat={0.6}
-        progress={Math.min(0.95, (job.steps.length + 1) / (expected.length + 2))} coreX={0.5} coreY={0.42} size={22} /></div>
+      <div className="setup-bg"><LavaField mode={phase === "done" ? "busy" : stage === "install" ? "loading" : "idle"} heat={1}
+        progress={Math.min(0.95, (past.length + job.steps.length + 1) / (expected.length + 3))} coreX={0.5} coreY={phase === "done" ? 1.02 : 0.5} size={22} /></div>
       <div className="setup-inner">
       <div className="setup-card">
         <div className="row" style={{ gap: 16 }}>
@@ -130,8 +145,13 @@ export default function Setup({ ov, onDone }: { ov: Overview; onDone: () => Prom
                   <b><HardDrives size={16} weight="duotone" style={{ verticalAlign: "-3px", marginRight: 6 }} />Use a model file I already have</b>
                   <div className="muted small">A .basalt file on this computer</div>
                   {useOwn && (
-                    <input type="text" value={own} onChange={(e) => setOwn(e.target.value)} onClick={(e) => e.stopPropagation()}
-                      placeholder="C:\models\Qwen4-35B-A3B-NVFP4.basalt" style={{ width: "100%", marginTop: 8 }} />
+                    <span className="row" style={{ gap: 8, marginTop: 8 }} onClick={(e) => e.stopPropagation()}>
+                      <input type="text" value={own} onChange={(e) => setOwn(e.target.value)} aria-label="Model file"
+                        placeholder="Choose a .basalt file" style={{ flex: 1, minWidth: 0 }} />
+                      <span role="button" tabIndex={0} className="btn" onClick={browse} onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && browse()}>
+                        <FolderOpen size={16} />Browse
+                      </span>
+                    </span>
                   )}
                 </span>
                 <span />
@@ -161,10 +181,14 @@ export default function Setup({ ov, onDone }: { ov: Overview; onDone: () => Prom
                 "Every download is checked against its published signature or checksum."}
             </p>
             <div className="card">
-              <JobView expected={[...expected, ...(useOwn ? ["Choosing settings"] : []), "Loading the model"]} />
+              <JobView before={past} expected={[...expected, ...(useOwn ? ["Choosing settings"] : []), "Loading the model"]} />
             </div>
             <div className="row" style={{ marginTop: 22 }}>
-              {phase === "done" && <button className="btn lava lg" onClick={onDone}>Open Lavalight<ArrowRight size={17} weight="bold" /></button>}
+              {phase === "done" && (
+                <button className="btn lava lg" disabled={opening} onClick={() => { setOpening(true); onDone().catch(() => setOpening(false)); }}>
+                  {opening ? <><span className="spinner" />Opening…</> : <>Open Lavalight<ArrowRight size={17} weight="bold" /></>}
+                </button>
+              )}
               {job.error && <button className="btn primary lg" onClick={begin}>Try again</button>}
               {job.error && <button className="btn ghost lg" onClick={() => setStage("model")}>Change model</button>}
             </div>

@@ -1,0 +1,121 @@
+name: Release
+
+# Push a tag like v0.1.0 to build the app and CLI for Windows and Linux.
+# The release is created as a draft: check the files, then publish it on GitHub.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build (for example v0.1.0)
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  draft:
+    name: Create draft release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create the draft unless it exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --verify-tag \
+            --title "Lavalight $TAG" \
+            --notes "Unofficial desktop app and CLI for the Basalt inference engine. Not affiliated with the Basalt authors.
+
+          **Windows:** run the \`-setup.exe\` installer (installs for your user, no admin needed).
+          **Linux:** use the \`.AppImage\` or the \`.deb\`.
+          **CLI only:** the \`lavalight-cli-*\` archive for your platform."
+
+  app:
+    name: App (${{ matrix.os }})
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            bundles: nsis
+          - os: ubuntu-22.04
+            bundles: deb,appimage
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Linux packages for Tauri
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: Install frontend packages
+        working-directory: app
+        run: npm ci
+
+      - name: Build and upload the app
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          projectPath: app
+          tagName: ${{ env.TAG }}
+          releaseDraft: true
+          args: --bundles ${{ matrix.bundles }}
+
+  cli:
+    name: CLI (${{ matrix.os }})
+    needs: draft
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: lavalight-cli-windows-x64
+          - os: ubuntu-22.04
+            name: lavalight-cli-linux-x64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build
+        run: cargo build --release --locked -p lavalight
+
+      - name: Package and upload (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Compress-Archive -Path target/release/lavalight.exe, README.md, LICENSE -DestinationPath "${{ matrix.name }}.zip"
+          gh release upload "$env:TAG" "${{ matrix.name }}.zip" --clobber
+
+      - name: Package and upload (Linux)
+        if: runner.os == 'Linux'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar -czf "${{ matrix.name }}.tar.gz" -C target/release lavalight -C "$GITHUB_WORKSPACE" README.md LICENSE
+          gh release upload "$TAG" "${{ matrix.name }}.tar.gz" --clobber

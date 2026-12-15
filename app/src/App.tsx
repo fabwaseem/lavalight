@@ -4,6 +4,7 @@ import {
 } from "@phosphor-icons/react";
 import { api, errText, type Live, type Overview } from "./api";
 import { Mark } from "./icons";
+import { LavaField, type LavaMode } from "./lava";
 import { useJob } from "./job";
 import { TitleBar } from "./ui";
 import Setup from "./screens/Setup";
@@ -91,6 +92,8 @@ export default function App() {
     const starting = job.running && (job.name === "start" || job.name === "settings");
     const state = st.ready ? (busy ? "Generating" : "Running") : st.loading || starting || st.running
       ? `Loading${st.loadPercent != null ? ` ${Math.round(st.loadPercent)}%` : "…"}` : "Stopped";
+    const rate = st.activity?.tokPerS ?? 0;
+    const cardMode: LavaMode = st.ready ? (busy ? "busy" : "idle") : st.loading || starting || st.running ? "loading" : "off";
 
     return (
       <div className="shell">
@@ -106,20 +109,27 @@ export default function App() {
               ))}
             </div>
           ))}
-          <div className="server-card">
-            <div className="top">
-              <span className={`pulse ${st.ready ? (busy ? "busy" : "live") : st.running || starting ? "warm" : ""}`} />
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div className="name">{state}</div>
-                <div className="sub">{ov.settings?.alias} · :{st.port}</div>
+          <div className={`server-card ${cardMode}`}>
+            <div className="sc-field" aria-hidden><LavaField mode={cardMode} heat={Math.min(1, rate / 450)} progress={(st.loadPercent ?? 0) / 100} coreX={0.82} coreY={0.35} size={8} dim={0.9} /></div>
+            <div className="sc-body">
+              <div className="sc-head">
+                <span className={`pulse ${st.ready ? (busy ? "busy" : "live") : st.running || starting ? "warm" : ""}`} />
+                <span className="sc-state">{state}</span>
+                {st.ready || st.running ? (
+                  <button className="sc-btn stop" aria-label="Stop the server" title="Stop the server"
+                    onClick={() => api.stopServer().catch((e) => toast(errText(e), true))}><Stop size={13} weight="fill" /></button>
+                ) : (
+                  <button className="sc-btn go" aria-label="Start the server" title="Start the server" disabled={job.running}
+                    onClick={() => start("start", api.startServer)}><Play size={13} weight="fill" /></button>
+                )}
               </div>
-              {st.ready || st.running ? (
-                <button className="btn sm ghost icon" aria-label="Stop the server" title="Stop the server"
-                  onClick={() => api.stopServer().catch((e) => toast(errText(e), true))}><Stop size={15} weight="fill" /></button>
-              ) : (
-                <button className="btn sm ghost icon" aria-label="Start the server" title="Start the server" disabled={job.running}
-                  onClick={() => start("start", api.startServer)}><Play size={15} weight="fill" /></button>
-              )}
+              <div className="sc-model" title={ov.settings?.model}>{ov.settings?.alias ?? "No model"}</div>
+              {cardMode === "loading" && <div className="sc-bar"><i style={{ width: `${st.loadPercent ?? 4}%` }} /></div>}
+              <div className="sc-meta">
+                {busy && rate > 0 ? <span className="sc-rate"><b>{Math.round(rate)}</b> tok/s</span>
+                  : <span>{ov.settings ? `${ov.settings.maxContext >= 1 << 20 ? `${ov.settings.maxContext >> 20}M` : `${ov.settings.maxContext >> 10}K`} context` : ""}</span>}
+                <span className="sc-port">:{st.port}</span>
+              </div>
             </div>
           </div>
         </nav>

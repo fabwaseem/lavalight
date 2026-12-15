@@ -6,7 +6,23 @@
 
 <p align="center"><b>Unofficial.</b> Not affiliated with or endorsed by the Basalt authors.</p>
 
+<p align="center"><a href="https://github.com/fabwaseem/lavalight/actions/workflows/ci.yml"><img src="https://github.com/fabwaseem/lavalight/actions/workflows/ci.yml/badge.svg" alt="CI"></a></p>
+
 ![Lavalight Home screen while the model generates at 267 tokens per second](assets/screenshots/home.jpg)
+
+## Install
+
+Download the latest build from [Releases](https://github.com/fabwaseem/lavalight/releases):
+
+- **Windows:** `Lavalight_x.y.z_x64-setup.exe` installs for your user, no admin needed.
+- **Linux:** the `.AppImage` or the `.deb`.
+- **CLI only:** `lavalight-cli-windows-x64.zip` or `lavalight-cli-linux-x64.tar.gz`.
+
+Open it and the setup walks you through the rest: it checks your GPU, you pick a model (or point it at a `.basalt` file you already have), and it installs Basalt and starts the model.
+
+| Check this computer | Pick a model | Install |
+|---|---|---|
+| ![Hardware check](docs/onboarding/1-this-pc.jpg) | ![Model choice](docs/onboarding/2-pick-a-model.jpg) | ![Installing](docs/onboarding/5-downloading-basalt.jpg) |
 
 ## What it does
 

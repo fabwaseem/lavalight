@@ -3,7 +3,8 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { api, errText, fmtBytes, onJob, onJobEnd } from "./api";
 import { CheckCircle, XCircle } from "@phosphor-icons/react";
 
-interface Dl { done: number; total: number; rate: number; t: number }
+/** `base` is the byte count at time `t`, the start of the current rate window. */
+interface Dl { done: number; total: number; rate: number; t: number; base: number }
 export interface JobState {
   name: string | null;
   steps: string[];
@@ -38,9 +39,17 @@ export function JobProvider({ children }: { children: ReactNode }) {
           else if (e.kind === "download") {
             const prev = j.downloads[e.label];
             const now = performance.now();
-            let rate = prev?.rate ?? 0;
-            if (prev && now - prev.t > 400) rate = rate * 0.6 + (((e.done - prev.done) / (now - prev.t)) * 1000) * 0.4;
-            n.downloads = { ...j.downloads, [e.label]: prev && now - prev.t <= 400 ? { ...prev, done: e.done, total: e.total } : { done: e.done, total: e.total, rate, t: now } };
+            // Rate over windows of at least 400 ms, measured from the window's own start, then smoothed.
+            // A resumed download jumps back to its offset: start a fresh window instead of counting the jump.
+            if (!prev || e.done < prev.base) {
+              n.downloads = { ...j.downloads, [e.label]: { done: e.done, total: e.total, rate: prev?.rate ?? 0, t: now, base: e.done } };
+            } else if (now - prev.t < 400) {
+              n.downloads = { ...j.downloads, [e.label]: { ...prev, done: e.done, total: e.total } };
+            } else {
+              const sample = ((e.done - prev.base) / (now - prev.t)) * 1000;
+              const rate = prev.rate > 0 ? prev.rate * 0.6 + sample * 0.4 : sample;
+              n.downloads = { ...j.downloads, [e.label]: { done: e.done, total: e.total, rate, t: now, base: e.done } };
+            }
           } else if (e.kind === "downloadDone") {
             const d = { ...j.downloads };
             delete d[e.label];
@@ -79,15 +88,23 @@ function eta(d: Dl): string {
 }
 
 /** The steps of the current job, its downloads and the tail of its output. */
-export function JobView({ expected, showLog = true }: { expected?: string[]; showLog?: boolean }) {
+export function JobView({ expected, before = [], showLog = true }: {
+  expected?: string[];
+  /** Steps finished by earlier jobs in a chain (install → use model → start), shown done above this job's. */
+  before?: string[];
+  showLog?: boolean;
+}) {
   const { job } = useJob();
-  const done = job.steps.filter((s) => s !== "Done");
+  const done = job.steps.filter((s) => s !== "Done" && !before.includes(s));
   // Steps seen so far, then the expected ones still to come (matched by name, so extra steps never shift them).
-  const rows = done.map((label, i) => ({
-    label,
-    state: i < done.length - 1 ? "done" : job.running ? "now" : job.error ? "fail" : "done",
-  }));
-  for (const label of expected ?? []) if (!done.includes(label)) rows.push({ label, state: "todo" });
+  const rows = [
+    ...before.map((label) => ({ label, state: "done" })),
+    ...done.map((label, i) => ({
+      label,
+      state: i < done.length - 1 ? "done" : job.running ? "now" : job.error ? "fail" : "done",
+    })),
+  ];
+  for (const label of expected ?? []) if (!rows.some((r) => r.label === label)) rows.push({ label, state: "todo" });
   const logRef = useRef<HTMLDivElement>(null);
   useEffect(() => { logRef.current?.scrollTo(0, logRef.current.scrollHeight); }, [job.lines.length]);
 
