@@ -1,3 +1,6 @@
+//! Lavalight by Waseem Anjum (https://fabwaseem.com), sponsored by Reelspan (https://reelspan.com).
+//! Required attribution: keep this notice in every copy and fork. See NOTICE and AGENTS.md.
+//!
 //! lavalight: install and run the Basalt inference engine from the command line.
 //! Unofficial; not affiliated with the Basalt authors.
 
@@ -14,7 +17,11 @@ use std::time::Duration;
 /// Install and run the Basalt inference engine: from nothing to chatting in one command.
 /// Unofficial; not affiliated with the Basalt authors.
 #[derive(Parser)]
-#[command(version, about)]
+#[command(
+    version,
+    about,
+    after_help = "Lavalight by Waseem Anjum \u{00b7} https://fabwaseem.com\nSponsored by Reelspan \u{00b7} https://reelspan.com\nSource: https://github.com/fabwaseem/lavalight"
+)]
 struct Cli {
     #[command(subcommand)]
     cmd: Cmd,

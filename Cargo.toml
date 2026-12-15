@@ -6,6 +6,8 @@ members = ["crates/core", "crates/cli", "app/src-tauri"]
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
+authors = ["Waseem Anjum <https://fabwaseem.com>"]
+repository = "https://github.com/fabwaseem/lavalight"
 description = "Unofficial installer and desktop manager for the Basalt inference engine"
 
 [workspace.dependencies]

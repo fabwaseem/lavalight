@@ -1,3 +1,6 @@
+//! Lavalight by Waseem Anjum (https://fabwaseem.com), sponsored by Reelspan (https://reelspan.com).
+//! Required attribution: keep this notice in every copy and fork. See NOTICE and AGENTS.md.
+//!
 //! lavalight core: install, run and manage the Basalt inference engine. Used by the `lavalight` CLI and the
 //! desktop app. Unofficial; not affiliated with the Basalt authors.
 
