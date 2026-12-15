@@ -1,7 +1,7 @@
 {
   "name": "lavalight-app",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Lavalight desktop app: install, run and tune the Basalt inference engine",
   "author": {
     "name": "Waseem Anjum",
