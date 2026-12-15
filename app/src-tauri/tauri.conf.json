@@ -30,12 +30,39 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "deb", "appimage"],
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "publisher": "Waseem Anjum",
+    "copyright": "Copyright (c) 2026 Waseem Anjum. Sponsored by Reelspan.",
+    "homepage": "https://fabwaseem.com",
+    "targets": [
+      "nsis",
+      "deb",
+      "appimage"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
     "shortDescription": "Install and run the Basalt inference engine",
     "longDescription": "Unofficial installer and manager for the Basalt local inference engine. Not affiliated with the Basalt authors.",
     "windows": {
-      "nsis": { "installMode": "currentUser" }
+      "nsis": {
+        "installMode": "currentUser"
+      }
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDZBMjdDNkU0OUQ4OEZCNkYKUldSdis0aWQ1TVluYWpoQzR0b2dxNFV4eTNmV0tQRmVIYjV2TXJKQmpMcEY3dndUU09hbVJaUVMK",
+      "endpoints": [
+        "https://github.com/fabwaseem/lavalight/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

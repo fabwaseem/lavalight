@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { ArrowCounterClockwise, ArrowSquareOut, CheckCircle, CloudArrowDown, FolderOpen, Info, SealCheck, WarningCircle, XCircle } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, ArrowSquareOut, GithubLogo, Globe, Heart, CheckCircle, CloudArrowDown, FolderOpen, Info, SealCheck, WarningCircle, XCircle } from "@phosphor-icons/react";
 import type { Shared } from "../App";
 import { api, errText, type Check, type Report, type UpdateInfo } from "../api";
 import { JobView, useJob } from "../job";
+import { CREDITS } from "../credits";
+import { Mark } from "../icons";
+import { AppUpdateCard } from "../appUpdate";
 
 export function CheckList({ checks }: { checks: Check[] }) {
   return (
@@ -37,7 +40,9 @@ export default function System({ ov, toast }: Shared) {
         <div><h1>System & updates</h1><p>Basalt {ov.version} · Lavalight {ov.appVersion}</p></div>
       </div>
 
-      <div className="card">
+      <AppUpdateCard toast={toast} />
+
+      <div className="card" style={{ marginTop: 14 }}>
         <div className="row" style={{ gap: 18, alignItems: "center" }}>
           <div style={{ width: 52, height: 52, borderRadius: 14, display: "grid", placeItems: "center", background: upd?.available ? "var(--lava)" : "var(--surface-3)", color: upd?.available ? "#1a0d06" : "var(--ok)" }}>
             {upd?.available ? <CloudArrowDown size={26} weight="duotone" /> : <SealCheck size={26} weight="duotone" />}
@@ -72,7 +77,32 @@ export default function System({ ov, toast }: Shared) {
         <button className="btn sm" onClick={() => api.openFolder("root").catch((e) => toast(errText(e), true))}><FolderOpen size={15} />Open folder</button>
       </div>
 
-      <p className="faint small" style={{ marginTop: 32, maxWidth: "70ch" }}>
+      {/* Required attribution: keep in every copy and fork. See NOTICE and AGENTS.md. */}
+      <h2 className="section-title">About</h2>
+      <div className="card credits">
+        <div className="credits-main">
+          <Mark size={44} glow />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="credits-name">Lavalight <span>{ov.appVersion}</span></div>
+            <div className="muted small">
+              Made by{" "}
+              <a href={CREDITS.authorUrl} onClick={(e) => { e.preventDefault(); openUrl(CREDITS.authorUrl); }}>{CREDITS.author}</a>
+            </div>
+          </div>
+          <button className="btn sm ghost" onClick={() => openUrl(CREDITS.authorUrl)}><Globe size={15} />fabwaseem.com</button>
+          <button className="btn sm ghost" onClick={() => openUrl(CREDITS.repoUrl)}><GithubLogo size={15} />Source</button>
+        </div>
+        <button className="sponsor" onClick={() => openUrl(CREDITS.sponsorUrl)}>
+          <Heart size={18} weight="fill" className="sponsor-heart" />
+          <span style={{ flex: 1, minWidth: 0 }}>
+            <span className="sponsor-label">Sponsored by <b>{CREDITS.sponsor}</b></span>
+            <span className="muted small">{CREDITS.sponsorBlurb}</span>
+          </span>
+          <span className="sponsor-link">reelspan.com<ArrowSquareOut size={14} /></span>
+        </button>
+      </div>
+
+      <p className="faint small" style={{ marginTop: 18, maxWidth: "70ch" }}>
         Lavalight is an unofficial companion app and is not affiliated with the Basalt authors. Basalt is MIT licensed:{" "}
         <a href="#" onClick={(e) => { e.preventDefault(); openUrl("https://github.com/jesdga95/basalt"); }}>github.com/jesdga95/basalt</a>
       </p>

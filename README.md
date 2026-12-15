@@ -6,6 +6,8 @@
 
 <p align="center"><b>Unofficial.</b> Not affiliated with or endorsed by the Basalt authors.</p>
 
+<p align="center">Built by <a href="https://fabwaseem.com"><b>Waseem Anjum</b></a> · Sponsored by <a href="https://reelspan.com"><b>Reelspan</b></a></p>
+
 <p align="center"><a href="https://github.com/fabwaseem/lavalight/actions/workflows/ci.yml"><img src="https://github.com/fabwaseem/lavalight/actions/workflows/ci.yml/badge.svg" alt="CI"></a></p>
 
 ![Lavalight Home screen while the model generates at 267 tokens per second](assets/screenshots/home.jpg)
@@ -23,6 +25,10 @@ Open it and the setup walks you through the rest: it checks your GPU, you pick a
 | Check this computer | Pick a model | Install |
 |---|---|---|
 | ![Hardware check](docs/onboarding/1-this-pc.jpg) | ![Model choice](docs/onboarding/2-pick-a-model.jpg) | ![Installing](docs/onboarding/5-downloading-basalt.jpg) |
+
+### Updates
+
+Lavalight keeps itself up to date. It checks GitHub Releases a little after launch and every few hours, downloads a new version in the background, and checks its signature against the key built into the app before installing anything. You'll see **Restart to update** in the sidebar. If you don't restart, the update installs the next time you quit. You can turn this off in **Settings → App**, or check by hand on the **System & updates** screen. Basalt has its own updates on that screen, and the previous Basalt version is kept so you can roll back.
 
 ## What it does
 
@@ -66,9 +72,28 @@ cd app && npm install && npx tauri build    # desktop app and installer
 Set `LAVALIGHT_HOME` to keep everything in another folder, which is useful for testing.
 By default it lives in `%LOCALAPPDATA%\lavalight` on Windows and `~/.local/share/lavalight` on Linux.
 
+## Releasing
+
+1. Bump `version` in `Cargo.toml` and `app/src-tauri/tauri.conf.json` and `app/package.json`, then commit.
+2. Tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
+3. The Release workflow builds the Windows installer, the Linux AppImage and `.deb`, the CLI archives and `latest.json`, all signed, into a draft release.
+4. Edit the notes and publish the draft. Installed apps pick the update up from the latest published release.
+
+Signing needs the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`. The matching public key is in `tauri.conf.json`. Keep a backup of the private key: without it you can't ship updates that existing installs accept.
+
 ## How it's built
 
 One Rust core (`crates/core`) does the work: hardware checks, verified downloads, Basalt's config, the server process and integrations. The CLI (`crates/cli`) and the Tauri 2 app (`app/`) are thin layers over it. The app's interface is React with Mona Sans, Geist Mono and Phosphor icons. See [DESIGN.md](DESIGN.md).
+
+## Credits
+
+<!-- Required attribution. Keep this section in every copy and fork: see NOTICE and AGENTS.md. -->
+
+**Created by [Waseem Anjum](https://fabwaseem.com)**, a full stack and AI automation engineer building AI agents, MCP servers and TypeScript products. More work at [fabwaseem.com](https://fabwaseem.com).
+
+**Sponsored by [Reelspan](https://reelspan.com).** Create, schedule and publish to TikTok, Instagram, YouTube, X, Threads and more from one workspace, with AI captions, analytics and an API. There's a free plan.
+
+Forks and derivative works are welcome under the MIT License. Keep the copyright notice, the [NOTICE](NOTICE) file and these credits, and add your own alongside them.
 
 ## License
 

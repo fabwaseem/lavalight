@@ -1,4 +1,9 @@
+//! Lavalight by Waseem Anjum (https://fabwaseem.com), sponsored by Reelspan (https://reelspan.com).
+//! Required attribution: keep this notice in every copy and fork. See NOTICE and AGENTS.md.
+//!
 //! The desktop app: the core library's functions as commands, long jobs as events, a tray icon.
+
+mod self_update;
 
 use lavalight_core::{chat, config, connect, doctor, install, models, server, update, Event, Paths, Reporter};
 use serde::{Deserialize, Serialize};
@@ -39,11 +44,13 @@ struct Prefs {
     stop_on_quit: bool,
     /// Closing the window keeps the app in the tray.
     close_to_tray: bool,
+    /// Check for new versions of the app and download them in the background.
+    auto_update: bool,
 }
 
 impl Default for Prefs {
     fn default() -> Self {
-        Self { start_on_launch: false, stop_on_quit: true, close_to_tray: true }
+        Self { start_on_launch: false, stop_on_quit: true, close_to_tray: true, auto_update: true }
     }
 }
 
@@ -404,6 +411,35 @@ fn start_rollback(app: AppHandle) -> R<()> {
     spawn_job(&app, "update", |p, rep| update::rollback(p, rep).map(|_| ()))
 }
 
+// ------------------------------------------------------------------ app self-update
+
+#[tauri::command]
+fn app_update_status(app: AppHandle) -> self_update::Status {
+    app.state::<self_update::SelfUpdate>().status()
+}
+
+/// Checks now. Downloads too when automatic updates are on.
+#[tauri::command]
+async fn app_update_check(app: AppHandle) -> self_update::Status {
+    self_update::check(app, load_prefs().auto_update).await
+}
+
+#[tauri::command]
+async fn app_update_download(app: AppHandle) -> self_update::Status {
+    self_update::download(app).await
+}
+
+/// Restarts into the downloaded version. The server keeps running across the restart.
+#[tauri::command]
+fn app_update_install(app: AppHandle) -> R<()> {
+    app.state::<App>().quitting.store(true, Ordering::Relaxed);
+    let r = self_update::install(&app, true);
+    if r.is_err() {
+        app.state::<App>().quitting.store(false, Ordering::Relaxed);
+    }
+    r
+}
+
 #[tauri::command]
 fn open_folder(which: String) -> R<()> {
     let p = paths()?;
@@ -433,10 +469,16 @@ fn show_main(app: &AppHandle) {
 
 fn quit_app(app: &AppHandle) {
     app.state::<App>().quitting.store(true, Ordering::Relaxed);
-    if load_prefs().stop_on_quit {
+    let prefs = load_prefs();
+    if prefs.stop_on_quit {
         if let Ok(p) = paths() {
             server::stop(&p).ok();
         }
+    }
+    // A downloaded update installs as the app quits, so the next launch is the new version.
+    let upd = app.state::<self_update::SelfUpdate>();
+    if prefs.auto_update && upd.is_ready() && upd.status().can_install {
+        self_update::install(app, false).ok();
     }
     app.exit(0);
 }
@@ -481,6 +523,7 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_main(app)))
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_autostart::init(tauri_plugin_autostart::MacosLauncher::LaunchAgent, Some(vec!["--minimized"])))
         .manage(App::default())
         .invoke_handler(tauri::generate_handler![
@@ -510,10 +553,16 @@ pub fn run() {
             update_check,
             start_update,
             start_rollback,
+            app_update_status,
+            app_update_check,
+            app_update_download,
+            app_update_install,
             open_folder,
             quit,
         ])
         .setup(|app| {
+            app.manage(self_update::SelfUpdate::new(app.package_info().version.to_string()));
+            self_update::spawn_background(app.handle().clone(), || load_prefs().auto_update);
             build_tray(app)?;
             if std::env::args().any(|a| a == "--minimized") {
                 if let Some(w) = app.get_webview_window("main") {

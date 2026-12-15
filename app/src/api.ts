@@ -34,7 +34,12 @@ export interface Integration {
   snippet: string; snippetLang: string; where: string;
 }
 export interface UpdateInfo { current: string | null; previous: string | null; latest: string; available: boolean; notesUrl: string }
-export interface Prefs { startOnLaunch: boolean; stopOnQuit: boolean; closeToTray: boolean }
+export interface Prefs { startOnLaunch: boolean; stopOnQuit: boolean; closeToTray: boolean; autoUpdate: boolean }
+export type AppUpdatePhase = "idle" | "checking" | "upToDate" | "available" | "downloading" | "ready" | "installing" | "error";
+export interface AppUpdate {
+  phase: AppUpdatePhase; current: string; version: string | null; notes: string | null; date: string | null;
+  downloaded: number; total: number | null; error: string | null; checkedAt: number | null; canInstall: boolean; releasesUrl: string;
+}
 export interface ChatStats {
   promptTokens: number; completionTokens: number; ttftMs: number; totalMs: number; tokPerS: number;
   stopped: boolean; finishReason: string | null;
@@ -81,10 +86,15 @@ export const api = {
   updateCheck: () => invoke<UpdateInfo>("update_check"),
   update: () => invoke<void>("start_update"),
   rollback: () => invoke<void>("start_rollback"),
+  appUpdateStatus: () => invoke<AppUpdate>("app_update_status"),
+  appUpdateCheck: () => invoke<AppUpdate>("app_update_check"),
+  appUpdateDownload: () => invoke<AppUpdate>("app_update_download"),
+  appUpdateInstall: () => invoke<void>("app_update_install"),
   openFolder: (which: "root" | "models" | "logs") => invoke<void>("open_folder", { which }),
   quit: () => invoke<void>("quit"),
 };
 
+export const onAppUpdate = (f: (u: AppUpdate) => void): Promise<UnlistenFn> => listen<AppUpdate>("app-update", (e) => f(e.payload));
 export const onJob = (f: (e: JobEvent) => void): Promise<UnlistenFn> => listen<JobEvent>("job", (e) => f(e.payload));
 export const onJobEnd = (f: (e: JobEnd) => void): Promise<UnlistenFn> => listen<JobEnd>("job-end", (e) => f(e.payload));
 export const onChat = (f: (e: { id: string; delta: Delta }) => void): Promise<UnlistenFn> =>

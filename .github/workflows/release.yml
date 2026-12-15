@@ -75,8 +75,14 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ github.token }}
+          # Signs the installers for in-app updates. The public half is in tauri.conf.json.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: app
+          # latest.json: the version and each platform's signed installer. Installed apps read it from
+          # the latest published release.
+          includeUpdaterJson: true
           tagName: ${{ env.TAG }}
           releaseDraft: true
           args: --bundles ${{ matrix.bundles }}

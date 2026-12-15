@@ -7,6 +7,7 @@ import { Mark } from "./icons";
 import { LavaField, type LavaMode } from "./lava";
 import { useJob } from "./job";
 import { TitleBar } from "./ui";
+import { RailUpdate } from "./appUpdate";
 import Setup from "./screens/Setup";
 import Home from "./screens/Home";
 import Playground from "./screens/Playground";
@@ -109,6 +110,7 @@ export default function App() {
               ))}
             </div>
           ))}
+          <RailUpdate onOpen={() => setScreen("system")} />
           <div className={`server-card ${cardMode}`}>
             <div className="sc-field" aria-hidden><LavaField mode={cardMode} heat={Math.min(1, rate / 450)} progress={(st.loadPercent ?? 0) / 100} coreX={0.82} coreY={0.35} size={8} dim={0.9} /></div>
             <div className="sc-body">

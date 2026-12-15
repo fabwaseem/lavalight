@@ -126,6 +126,7 @@ export default function SettingsScreen({ ov, live, toast }: Shared) {
           }} />
           <Toggle title="Start the server when the app opens" on={prefs.startOnLaunch} onChange={(v) => savePrefs({ ...prefs, startOnLaunch: v })} />
           <Toggle title="Keep running in the tray when the window closes" on={prefs.closeToTray} onChange={(v) => savePrefs({ ...prefs, closeToTray: v })} />
+          <Toggle title="Keep Lavalight up to date" help="Checks GitHub every few hours and downloads signed updates in the background. They install when you restart or quit." on={prefs.autoUpdate} onChange={(v) => savePrefs({ ...prefs, autoUpdate: v })} />
           <Toggle title="Stop the server when I quit" help="Frees the GPU. Turn it off to keep serving other apps after quitting." on={prefs.stopOnQuit} onChange={(v) => savePrefs({ ...prefs, stopOnQuit: v })} />
         </div>
       )}

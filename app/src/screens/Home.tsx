@@ -28,7 +28,7 @@ export default function Home({ ov, live, history, go, toast }: Shared) {
   const gpu = live?.gpus[0];
 
   return (
-    <div className="page">
+    <div className="page home">
       <div className="home-head">
         <div style={{ minWidth: 0 }}>
           <h1 className="model-title">{s.alias}</h1>
