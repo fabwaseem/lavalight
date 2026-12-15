@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"The main window: app commands, events, opening links","local":true,"windows":["main"],"permissions":["core:default","opener:default","autostart:default","core:window:allow-minimize","core:window:allow-toggle-maximize","core:window:allow-close","core:window:allow-start-dragging"]}}

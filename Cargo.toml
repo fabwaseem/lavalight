@@ -1,0 +1,20 @@
+[workspace]
+resolver = "3"
+members = ["crates/core", "crates/cli", "app/src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+description = "Unofficial installer and desktop manager for the Basalt inference engine"
+
+[workspace.dependencies]
+anyhow = "1.0.105"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+lavalight-core = { path = "crates/core" }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true

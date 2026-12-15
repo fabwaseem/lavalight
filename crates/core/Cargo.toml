@@ -1,0 +1,20 @@
+[package]
+name = "lavalight-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+dirs = "7.0.0"
+flate2 = "1.1.11"
+hex = "0.4.3"
+minisign-verify = "0.3.2"
+sha2 = "0.11.3"
+sysinfo = "0.40.5"
+tar = "0.4.47"
+ureq = { version = "3.6.0", features = ["json"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }

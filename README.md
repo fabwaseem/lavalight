@@ -1,0 +1,59 @@
+<p align="center"><img src="assets/icon.png" width="96" alt=""></p>
+
+<h1 align="center">Lavalight</h1>
+
+<p align="center">A desktop app and CLI that installs, runs and tunes the <a href="https://github.com/jesdga95/basalt">Basalt</a> inference engine on your own NVIDIA Blackwell GPU.</p>
+
+<p align="center"><b>Unofficial.</b> Not affiliated with or endorsed by the Basalt authors.</p>
+
+![Lavalight Home screen while the model generates at 267 tokens per second](assets/screenshots/home.jpg)
+
+## What it does
+
+- **Setup.** Checks your GPU, driver, memory and disk. Installs Basalt from its signed release archives, adds cuBLAS 13, the server's Python environment and (if you want video input) FFmpeg, then downloads a model picked for your hardware.
+- **Home.** Start or stop the server. The honeycomb heats up as the model generates, and shows tokens per second, GPU memory, GPU load and system memory live.
+- **Playground.** Chat with the model, attach images, and change thinking effort, temperature, reply length and system prompt. Every reply shows its speed and time to first token. A built-in speed test checks code, prose and chat.
+- **Models.** Browse the catalog, download with resume and checksum checks, switch models, delete files.
+- **Settings.** Context length, KV-cache format, n-gram table, image input, unloading the GPU when idle. Basalt validates each change before it's saved.
+- **Connect apps.** One-click setup for OpenCode (your config is backed up first), plus ready-to-copy snippets for Claude Code, OpenHands, Continue, Aider, Open WebUI and Python.
+- **System and updates.** Updates install beside the current version and switch over only after Basalt's own checks pass, with one-click rollback.
+
+![Playground with a reply at 286 tokens per second, first token in 124 ms](assets/screenshots/playground.jpg)
+
+Everything the app does is also in the `lavalight` CLI:
+
+```
+lavalight doctor        check this computer
+lavalight install       engine, runtime, model, config
+lavalight start | stop | status
+lavalight models        list and pull models
+lavalight tune          measure settings instead of guessing
+lavalight connect opencode
+lavalight update | rollback
+```
+
+## Requirements
+
+- An NVIDIA Blackwell GPU (RTX 50-series, compute 12.x) with a current driver.
+- Windows 10/11 x64 or Linux x64.
+- System RAM for mixture-of-experts models: Basalt keeps the experts that don't fit on the GPU in RAM.
+
+## Build from source
+
+You need Rust (stable), Node 20+ and, on Windows, the WebView2 runtime.
+
+```
+cargo build --release -p lavalight          # CLI
+cd app && npm install && npx tauri build    # desktop app and installer
+```
+
+Set `LAVALIGHT_HOME` to keep everything in another folder, which is useful for testing.
+By default it lives in `%LOCALAPPDATA%\lavalight` on Windows and `~/.local/share/lavalight` on Linux.
+
+## How it's built
+
+One Rust core (`crates/core`) does the work: hardware checks, verified downloads, Basalt's config, the server process and integrations. The CLI (`crates/cli`) and the Tauri 2 app (`app/`) are thin layers over it. The app's interface is React with Mona Sans, Geist Mono and Phosphor icons. See [DESIGN.md](DESIGN.md).
+
+## License
+
+MIT, see [LICENSE](LICENSE). Basalt itself is a separate project under its own MIT license; Lavalight downloads it from its upstream releases and redistributes none of its files.
