@@ -1,7 +1,7 @@
 // Long jobs (install, downloads, updates, restarts) run in Rust and report here; any screen can show them.
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { api, errText, fmtBytes, onJob, onJobEnd } from "./api";
-import { CheckCircle, XCircle } from "@phosphor-icons/react";
+import { CaretDown, CheckCircle, XCircle } from "@phosphor-icons/react";
 
 /** `base` is the byte count at time `t`, the start of the current rate window. */
 interface Dl { done: number; total: number; rate: number; t: number; base: number }
@@ -106,7 +106,10 @@ export function JobView({ expected, before = [], showLog = true }: {
   ];
   for (const label of expected ?? []) if (!rows.some((r) => r.label === label)) rows.push({ label, state: "todo" });
   const logRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { logRef.current?.scrollTo(0, logRef.current.scrollHeight); }, [job.lines.length]);
+  const [details, setDetails] = useState(false);
+  useEffect(() => { logRef.current?.scrollTo(0, logRef.current.scrollHeight); }, [job.lines.length, details]);
+  // The newest "retrying / kept going" note, shown quietly under a download so a slow link doesn't look frozen.
+  const hint = job.running && Object.keys(job.downloads).length > 0 ? job.warnings[job.warnings.length - 1] : undefined;
 
   return (
     <div className="job" aria-live="polite">
@@ -124,8 +127,16 @@ export function JobView({ expected, before = [], showLog = true }: {
           ))}
         </div>
       ))}
-      {showLog && job.lines.length > 0 && <div className="joblog" ref={logRef}>{job.lines.slice(-60).join("\n")}</div>}
-      {job.error && <div className="notice bad" style={{ marginTop: 10 }}><XCircle size={17} weight="fill" />{job.error}</div>}
+      {hint && <div className="job-hint">{hint.replace(/^[^:]+: /, "")}</div>}
+      {job.error && <div className="notice bad job-err"><XCircle size={17} weight="fill" />{job.error}</div>}
+      {showLog && job.lines.length > 0 && (
+        <>
+          <button className={`details-toggle ${details ? "open" : ""}`} onClick={() => setDetails(!details)} aria-expanded={details}>
+            <CaretDown size={13} weight="bold" />{details ? "Hide details" : "Show details"}
+          </button>
+          {details && <div className="joblog" ref={logRef}>{job.lines.slice(-60).join("\n")}</div>}
+        </>
+      )}
     </div>
   );
 }
