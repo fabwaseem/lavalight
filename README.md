@@ -10,6 +10,13 @@
 
 <p align="center"><a href="https://github.com/fabwaseem/lavalight/actions/workflows/ci.yml"><img src="https://github.com/fabwaseem/lavalight/actions/workflows/ci.yml/badge.svg" alt="CI"></a></p>
 
+<p align="center">
+  <a href="https://github.com/fabwaseem/lavalight/raw/main/assets/demo.mp4">
+    <img src="assets/demo-poster.jpg" alt="Watch the 30-second Lavalight demo" width="860">
+  </a>
+  <br><sub>▶ 30-second demo (click to play)</sub>
+</p>
+
 ![Lavalight Home screen while the model generates at 243 tokens per second](assets/screenshots/home.jpg)
 
 ## Install
